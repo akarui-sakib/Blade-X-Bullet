@@ -209,7 +209,8 @@ export function createWorld() {
   paper.emissive.setHex(0x342616)
   const vermilion = material(0xc22510, 0.5, 0.02, woodGrain)
   const turf = material(0x495529, 0.99, 0, surface(9, 9, 1.8))
-  const boulder = new T.DodecahedronGeometry(1, 1)
+  const boulder = new T.DodecahedronGeometry(1, window.mobileDuel ? 0 : 1)
+  const mossChip = window.mobileDuel ? new T.OctahedronGeometry(1) : boulder
   function rockAt(x, y, z, r, h = r) {
     const m = mesh(
       stage,
@@ -302,7 +303,7 @@ export function createWorld() {
           const r = 0.018 + rand() * 0.064
           mesh(
             stage,
-            boulder,
+            mossChip,
             moss,
             x + rand() * 1.23 - 0.62,
             y - 0.015,
@@ -779,7 +780,8 @@ export function createWorld() {
         m = new T.InstancedMesh(o.geometry, o.material, list.length)
       list.forEach((v, i) => m.setMatrixAt(i, v.matrixWorld))
       m.receiveShadow = true
-      m.castShadow = list.length < 2600
+      m.castShadow =
+        list.length < 2600 && !(window.mobileDuel && o.geometry === mossChip)
       result.add(m)
     }
     scene.remove(source)
@@ -848,7 +850,10 @@ import {
 } from './terrain'
 const sliders = [],
   lampGroups = []
-let water, houseFront, rail
+let water,
+  houseFront,
+  rail,
+  nextShadow = 0
 const clock = { value: 0 }
 export function frameWorld(a, b, t) {
   clock.value = t
@@ -878,6 +883,15 @@ export function frameWorld(a, b, t) {
   rail.visible = !(hi > 7.3 && [a, b].some((p) => p.x > 7 && p.z > 1.2))
   const x = (a.x + b.x) / 2,
     z = (a.z + b.z) / 2
+  // Reuse the last light-space depth map between mobile shadow updates.
+  if (window.mobileDuel) {
+    sun.shadow.autoUpdate = false
+    const now = performance.now()
+    if (now >= nextShadow) {
+      sun.shadow.needsUpdate = true
+      nextShadow = now + 65
+    }
+  }
   sun.position.set(15 + x, 18, 8 + z)
   sun.target.position.set(x, 0, z)
   water.visible =

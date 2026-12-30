@@ -26,7 +26,8 @@ for (const batch of [wet, dry]) {
 }
 const pose = new T.Object3D(),
   axis = V(0, 1, 0)
-let drops = [],
+let settled = 0,
+  drops = [],
   marks = []
 const red = [0x6e0307, 0x9b0710, 0x490307, 0x810005, 0xb00c12].map(
   (c) => new T.Color(c),
@@ -35,6 +36,7 @@ const rand = Math.random
 export function clearImpacts() {
   drops = []
   marks = []
+  settled = 0
   wet.count = dry.count = 0
 }
 export function impact(x, y, z, yaw, kind, power) {
@@ -153,9 +155,16 @@ export function updateImpacts(dt) {
     return d.age < 1.4
   })
   wet.count = n
-  if (marks.length > 4096) marks.splice(0, marks.length - 4096)
-  n = 0
-  marks = marks.filter((m) => {
+  upload(wet, 0, n)
+  if (marks.length > 4096) {
+    marks.splice(0, marks.length - 4096)
+    settled = 0
+  }
+  // Marks grow in insertion order. Leave finished instances resident on the GPU.
+  const start = settled
+  for (n = start; n < marks.length; n++) {
+    const m = marks[n]
+    if (m.age + dt >= 1 / 13) settled = n + 1
     m.age += dt
 
     const r = m.r * (0.68 + 0.32 * Math.min(m.age * 13, 1))
@@ -171,12 +180,16 @@ export function updateImpacts(dt) {
     pose.scale.set(r, r * m.ratio, 1)
     pose.updateMatrix()
     dry.setMatrixAt(n, pose.matrix)
-    dry.setColorAt(n++, m.color)
-    return true
-  })
+    dry.setColorAt(n, m.color)
+  }
   dry.count = n
-  for (const b of [wet, dry]) {
-    b.instanceMatrix.needsUpdate = true
-    if (b.instanceColor) b.instanceColor.needsUpdate = true
+  upload(dry, start, n)
+}
+function upload(batch, start, end) {
+  if (start === end) return
+  for (const attr of [batch.instanceMatrix, batch.instanceColor]) {
+    // Keep pending ranges if a frame wasn't rendered.
+    attr.addUpdateRange(start * attr.itemSize, (end - start) * attr.itemSize)
+    attr.needsUpdate = true
   }
 }

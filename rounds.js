@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { scene, group, mesh, halo, V } from './world'
+import { scene, camera, group, mesh, halo, V } from './world'
 const brass = new T.MeshStandardMaterial({
   color: 0xe8ad49,
   roughness: 0.27,
@@ -34,6 +34,50 @@ const body = new T.LatheGeometry(
 const band = new T.CylinderGeometry(0.036, 0.036, 0.008, 24)
 const smoke = [],
   rounds = []
+// One billboard batch keeps the original radial smoke texture and per-puff fades.
+let cloud
+function makePuff() {
+  if (!window.mobileDuel) {
+    const sprite = new T.Sprite(
+      new T.SpriteMaterial({ map: halo, transparent: true, depthWrite: false }),
+    )
+    scene.add(sprite)
+    return sprite
+  }
+  if (!cloud) {
+    const plane = new T.PlaneGeometry()
+    plane.setAttribute(
+      'puffFade',
+      new T.InstancedBufferAttribute(new Float32Array(120), 1),
+    )
+    const mat = new T.MeshBasicMaterial({
+      map: halo,
+      transparent: true,
+      depthWrite: false,
+    })
+    mat.onBeforeCompile = (shader) => {
+      shader.vertexShader =
+        'attribute float puffFade; varying float vFade;\n' +
+        shader.vertexShader.replace(
+          '#include <begin_vertex>',
+          '#include <begin_vertex>\nvFade=puffFade;',
+        )
+      shader.fragmentShader =
+        'varying float vFade;\n' +
+        shader.fragmentShader.replace(
+          '#include <opaque_fragment>',
+          'diffuseColor.a*=vFade;\n#include <opaque_fragment>',
+        )
+    }
+    cloud = new T.InstancedMesh(plane, mat, 120)
+    cloud.count = 0
+    cloud.frustumCulled = false
+    scene.add(cloud)
+  }
+  const pose = new T.Object3D()
+  pose.material = { color: new T.Color() }
+  return pose
+}
 function makeRound() {
   const o = group(scene)
   mesh(o, body, brass)
@@ -46,14 +90,7 @@ export function puff(x, y, z, amount = 1) {
     let p = smoke.find((a) => a.age >= a.span)
     if (!p) {
       if (smoke.length >= 120) break
-      const sprite = new T.Sprite(
-        new T.SpriteMaterial({
-          map: halo,
-          transparent: true,
-          depthWrite: false,
-        }),
-      )
-      scene.add(sprite)
+      const sprite = makePuff()
       smoke.push((p = { sprite }))
     }
     let m = amount > 1 ? 0.22 : 0.115
@@ -90,6 +127,7 @@ export function showRounds(shots, dt, frozen) {
         if (p) p.age = k * 2
       }
   })
+  if (cloud) cloud.count = 0
   for (const p of smoke) {
     p.age += dt
     if (p.age >= p.span) {
@@ -100,5 +138,20 @@ export function showRounds(shots, dt, frozen) {
     p.sprite.position.addScaledVector(p.velocity, dt)
     p.sprite.scale.setScalar(p.width * (1 + 2.8 * t))
     p.sprite.material.opacity = 0.57 * (1 - t) ** 2
+    if (cloud) {
+      const i = cloud.count++,
+        o = p.sprite
+      o.quaternion.copy(camera.quaternion)
+      o.updateMatrix()
+      cloud.setMatrixAt(i, o.matrix)
+      cloud.setColorAt(i, o.material.color)
+      cloud.geometry.attributes.puffFade.setX(i, o.material.opacity)
+    }
+  }
+  if (cloud?.count) {
+    cloud.instanceMatrix.needsUpdate =
+      cloud.instanceColor.needsUpdate =
+      cloud.geometry.attributes.puffFade.needsUpdate =
+        true
   }
 }

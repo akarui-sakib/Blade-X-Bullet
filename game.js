@@ -1,4 +1,4 @@
-import { duelScale } from './resolution.mjs'
+import { duelScale, mobilePacing } from './resolution.mjs'
 import { ignite, trace, contact, storm, resetThunder } from './thunder'
 import { entrance } from './entrance'
 import { menuLeaves } from './leaves'
@@ -112,6 +112,7 @@ function init() {
   createWorld()
   resize()
 }
+let pace
 function resize() {
   if (!renderer) return
   let w = innerWidth,
@@ -123,6 +124,10 @@ function resize() {
     window.mobileDuel,
     window.duelQuality,
   )
+  pace =
+    window.mobileDuel && window.duelQuality === 'Sharp'
+      ? mobilePacing(scale)
+      : null
   renderer.setDrawingBufferSize(w, h, scale)
   camera.aspect = w / h
   camera.updateProjectionMatrix()
@@ -174,6 +179,25 @@ const spark = flat(0xffb649, true),
 spark.color.multiplyScalar(3)
 fire.color.multiplyScalar(3)
 light.color.multiplyScalar(2.45)
+const debris = new Map()
+const chip = new T.BoxGeometry()
+function particle(m, x, y, z, w, h, d) {
+  if (!window.mobileDuel) return box(scene, m, x, y, z, w, h, d)
+  let batch = debris.get(m)
+  if (!batch) {
+    batch = new T.InstancedMesh(chip, m, 256)
+    batch.frustumCulled = false
+    batch.count = 0
+    batch.instanceMatrix.setUsage(T.DynamicDrawUsage)
+    scene.add(batch)
+    debris.set(m, batch)
+  }
+  const o = new T.Object3D()
+  o.position.set(x, y, z)
+  o.scale.set(w, h, d)
+  o.batch = batch
+  return o
+}
 function drop(o, life, v, g = 0) {
   o.castShadow = o.receiveShadow = false
   particles.push({ o, life, v, g })
@@ -181,7 +205,7 @@ function drop(o, life, v, g = 0) {
 function spray(x, y, z, a, m, n, rate) {
   for (let i = 0; i < n; i++) {
     let r = 0.014 + Math.random() * 0.021
-    let o = box(scene, m, x, y, z, r, r, r * 2.3),
+    let o = particle(m, x, y, z, r, r, r * 2.3),
       v = V(
         Math.sin(a) * rate + Math.random() * 4 - 2,
         Math.random() * 4 - 0.71,
@@ -217,7 +241,7 @@ function effect(name, x, y, z, a, val, kind) {
     if (name === 'OnBulletSlice') {
       display('Bullet sliced')
       for (let sign of [-1, 1]) {
-        let half = box(scene, spark, x, y, z, 0.008, 0.01, 0.032)
+        let half = particle(spark, x, y, z, 0.008, 0.01, 0.032)
         half.rotation.y = a + sign * 0.74
         drop(
           half,
@@ -273,11 +297,17 @@ function roundEnd() {
     start(duel(role, state.score))
   }
 }
+function label(id, value) {
+  const el = $(id)
+  if (el.textContent !== value) el.textContent = value
+}
 function showHUD(dt) {
-  $('set').textContent = 'ROUND ' + state.round
+  label('set', 'ROUND ' + state.round)
   for (const i of [0, 1])
-    $('wins' + i).textContent =
-      '◆'.repeat(state.score[i]) + '◇'.repeat(2 - state.score[i])
+    label(
+      'wins' + i,
+      '◆'.repeat(state.score[i]) + '◇'.repeat(2 - state.score[i]),
+    )
 
   touch.ready(role, state.players)
   for (let p of state.players) {
@@ -307,9 +337,9 @@ function showHUD(dt) {
     }
   }
   let t = Math.max(0, Math.floor(state.clock))
-  $('time').textContent =
-    Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0')
-  $('message').textContent =
+  label('time', Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'))
+  label(
+    'message',
     state.win >= 0 && state.finish > 0.52 && state.champion < 0
       ? names[state.win] + ' wins round ' + state.round
       : state.clock < 0
@@ -318,7 +348,8 @@ function showHUD(dt) {
           : 'Round ' + state.round
         : state.clock < 0.53
           ? 'Duel'
-          : ''
+          : '',
+  )
   notice -= dt
   if (notice <= 0) $('notice').textContent = ''
   if (state.win >= 0 && state.champion < 0 && state.finish > 0.52)
@@ -387,16 +418,24 @@ function draw(dt) {
   )
   updateImpacts(dt * (state.freeze > 0 ? 0.36 : 1))
   showRounds(state.shots, dt, state.freeze > 0)
+  for (const b of debris.values()) b.count = 0
   particles = particles.filter((p) => {
     p.life -= dt
     if (p.life <= 0) {
-      scene.remove(p.o)
+      if (!p.o.batch) scene.remove(p.o)
       return false
     }
     p.v.y -= p.g * dt
     p.o.position.addScaledVector(p.v, dt)
+    const b = p.o.batch
+    if (b && b.count < b.instanceMatrix.count) {
+      p.o.updateMatrix()
+      b.setMatrixAt(b.count++, p.o.matrix)
+    }
     return true
   })
+  for (const b of debris.values())
+    if (b.count) b.instanceMatrix.needsUpdate = true
   storm(p, dt)
   showHUD(dt)
   renderFrame(renderer, scene, camera)
@@ -527,6 +566,11 @@ function frame(now) {
   let dt = Math.min(0.111, (now - lastTime) / 1000)
   lastTime = now
   if (!state || paused) return
+  if (pace && state.clock > 0 && state.win < 0 && !document.hidden) {
+    const scale = pace(dt)
+    if (scale && scale !== renderer.getPixelRatio())
+      renderer.setDrawingBufferSize(innerWidth, innerHeight, scale)
+  }
   if (
     !window.mobileDuel &&
     dt > 0.082 &&

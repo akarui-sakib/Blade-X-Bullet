@@ -168,3 +168,17 @@ test('Desktop render budgets stay unchanged', async () => {
     Math.sqrt(740000 / (1920 * 1080)),
   )
 })
+
+test('Sharp adjusts only under sustained load and recovers after stable play', async () => {
+  const { mobilePacing } = await import('./resolution.mjs')
+  const pace = mobilePacing(2)
+  function samples(n, dt) {
+    return Array.from({ length: n }, () => pace(dt)).filter(Boolean)
+  }
+  assert.deepEqual(samples(60, 1 / 60), [])
+  assert.deepEqual(samples(1, 0.111), [])
+  assert.deepEqual(samples(60, 1 / 60), [])
+  assert.deepEqual(samples(240, 1 / 30), [1.72, 1.5])
+  assert.deepEqual(samples(200, 1 / 60), [])
+  assert.deepEqual(samples(600, 1 / 60), [1.72, 2])
+})
