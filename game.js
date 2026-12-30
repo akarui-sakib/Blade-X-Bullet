@@ -1,3 +1,4 @@
+import { duelScale } from './resolution.mjs'
 import { ignite, trace, contact, storm, resetThunder } from './thunder'
 import { entrance } from './entrance'
 import { menuLeaves } from './leaves'
@@ -100,7 +101,7 @@ const touch = touchControls(
 function init() {
   if (renderer) return
   renderer = new T.WebGLRenderer({
-    antialias: !window.lowEffects,
+    antialias: window.mobileDuel || !window.lowEffects,
     powerPreference: 'high-performance',
   })
   renderer.toneMapping = T.ACESFilmicToneMapping
@@ -115,14 +116,14 @@ function resize() {
   if (!renderer) return
   let w = innerWidth,
     h = innerHeight
-  renderer.setPixelRatio(
-    Math.min(
-      devicePixelRatio,
-      1.4,
-      Math.sqrt((window.lowEffects ? 740000 : 1900000) / (w * h)),
-    ),
+  const scale = duelScale(
+    w,
+    h,
+    devicePixelRatio,
+    window.mobileDuel,
+    window.duelQuality,
   )
-  renderer.setSize(w, h, false)
+  renderer.setDrawingBufferSize(w, h, scale)
   camera.aspect = w / h
   camera.updateProjectionMatrix()
 }
@@ -526,7 +527,12 @@ function frame(now) {
   let dt = Math.min(0.111, (now - lastTime) / 1000)
   lastTime = now
   if (!state || paused) return
-  if (dt > 0.082 && ++slowFrames === 22 && renderer.getPixelRatio() > 0.6) {
+  if (
+    !window.mobileDuel &&
+    dt > 0.082 &&
+    ++slowFrames === 22 &&
+    renderer.getPixelRatio() > 0.6
+  ) {
     renderer.setPixelRatio(Math.min(renderer.getPixelRatio(), 0.73))
     renderer.setSize(innerWidth, innerHeight, false)
   }

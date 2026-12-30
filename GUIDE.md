@@ -20,7 +20,7 @@ The original GLB rigs use gust.js for moving hair and fighter.js for spring-driv
 
 Landscape gives you a wider view. Hold the left joystick to move. Drag to the edge to sprint. Tap the up arrow to jump, hold the down arrow to crouch and tap the double chevron to dash. Tap the weapon to attack. When the ring turns gold after three hits, double-tap the weapon for the ultimate. The Samurai uses a katana and the Cowboy uses a revolver. The pause icon opens the menu.
 
-In local 1v1, each player gets a stick and action buttons. In landscape, Player 2 uses the right half with the stick on the outside. In portrait, Player 2 uses the upper row. Online players each get one full layout. Low FX is the default for touch devices. Select High FX before starting to enable the extra effects pass.
+In local 1v1, each player gets a stick and action buttons. In landscape, Player 2 uses the right half with the stick on the outside. In portrait, Player 2 uses the upper row. Online players each get one full layout. Sharp is the default on phones. It keeps edge smoothing on and uses up to 2.5 million pixels. Tap Sharp to cycle through High FX for extra lighting and Low FX for lower GPU load. Your phone remembers the selection.
 
 ## Host a room
 

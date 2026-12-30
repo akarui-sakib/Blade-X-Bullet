@@ -139,3 +139,32 @@ test('Revolvers and blades register on stairs, planks and tatami', () => {
     )
   }
 })
+
+test('Sharp uses phone density in both orientations without exceeding the budget', async () => {
+  const { duelScale } = await import('./resolution.mjs')
+  for (const [w, h] of [
+    [844, 390],
+    [390, 844],
+    [932, 430],
+    [412, 915],
+    [1024, 768],
+  ]) {
+    const sharp = duelScale(w, h, 3, true, 'Sharp')
+    assert.ok(sharp > 1.4)
+    assert.ok(sharp * sharp * w * h <= 2500001)
+    assert.equal(sharp, duelScale(h, w, 3, true, 'Sharp'))
+    assert.ok(sharp > duelScale(w, h, 3, true, 'Low FX'))
+  }
+  assert.equal(duelScale(800, 360, 2, true, 'Sharp'), 2)
+})
+test('Desktop render budgets stay unchanged', async () => {
+  const { duelScale } = await import('./resolution.mjs')
+  assert.equal(
+    duelScale(1366, 768, 2, false, 'High FX'),
+    Math.min(1.4, Math.sqrt(1900000 / (1366 * 768))),
+  )
+  assert.equal(
+    duelScale(1920, 1080, 2, false, 'Low FX'),
+    Math.sqrt(740000 / (1920 * 1080)),
+  )
+})

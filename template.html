@@ -26,7 +26,7 @@ window.addEventListener('DOMContentLoaded',async()=>{
 </section>
 </main>
 <dialog id="guide"><button onclick="this.parentNode.close()" aria-label="Close">×</button><h2>Controls</h2>
-<p>First to two round wins takes the match. Each new round restores health and ammunition and resets the ultimate meters.</p><div class="mobileGuide"><p>Drag the left stick in any direction. Push to the edge to sprint.</p><p>Tap the sword or revolver to attack. After three hits the ring turns gold. Double-tap to use your ultimate.</p><p>Tap ↑ to jump, hold ↓ to crouch and tap » to dash. Tap pause to open the menu.</p><p>For local play, turn the phone sideways. Each player uses one half of the screen. In portrait, P2 uses the upper controls.</p></div><table><thead><tr><th>Action</th><th>Both players</th></tr></thead>
+<p>First to two round wins takes the match. Each new round restores health and ammunition and resets the ultimate meters.</p><div class="mobileGuide"><p>Sharp keeps edges clear with lighter effects. Tap the graphics setting on the menu to switch to High FX for extra lighting or Low FX for less GPU load.</p><p>Drag the left stick in any direction. Push to the edge to sprint.</p><p>Tap the sword or revolver to attack. After three hits the ring turns gold. Double-tap to use your ultimate.</p><p>Tap ↑ to jump, hold ↓ to crouch and tap » to dash. Tap pause to open the menu.</p><p>For local play, turn the phone sideways. Each player uses one half of the screen. In portrait, P2 uses the upper controls.</p></div><table><thead><tr><th>Action</th><th>Both players</th></tr></thead>
 <tbody><tr><td>Move and steer</td><td>Hold W + mouse</td></tr><tr><td>Reverse</td><td>S</td></tr><tr><td>Crouch</td><td>Hold A</td></tr><tr><td>Jump</td><td>D</td></tr><tr><td>Attack</td><td>Space</td></tr><tr><td>Ultimate · 3 hits</td><td>Double Space or right click</td></tr><tr><td>Dash / sprint</td><td>Shift / R</td></tr></tbody></table>
 <p class="desktopGuide">Move the cursor in the direction you want to travel from your fighter. Hold W to keep moving and release it to stop. The gold arrow shows your heading. Attacks still aim at your opponent.</p>
 <p>Jump then attack for an overhead cleave. Time a slash to split a bullet. The Cowboy reloads for three seconds after twelve shots.</p>
@@ -37,8 +37,17 @@ window.addEventListener('DOMContentLoaded',async()=>{
 (()=>{
 const by=id=>document.getElementById(id);
 window.gameMuted=false;
-window.lowEffects=matchMedia('(pointer:coarse)').matches;
-if(window.lowEffects)by('fx').querySelector('span').textContent='Low FX'
+window.mobileDuel=matchMedia('(pointer:coarse), (hover:none) and (max-width:1024px)').matches
+const options=window.mobileDuel?['Sharp','High FX','Low FX']:['High FX','Low FX']
+function quality(preset){
+ window.duelQuality=preset
+ window.lowEffects=preset!=='High FX'
+ by('fx').querySelector('span').textContent=preset
+ by('fx').title='Graphics • '+preset+' • Tap to switch'
+}
+let saved
+try{if(window.mobileDuel)saved=localStorage.getItem('blade-mobile-quality')}catch{}
+quality(options.includes(saved)?saved:options[0])
 for(let i=0;i<18;i++){const dot=document.createElement('i');dot.style.left=(12+i*37%74)+'%';dot.style.animationDelay=(-i*.391)+'s';dot.style.animationDuration=(1.4+i%7*.22)+'s';by('play').append(dot)}
 const theme=new Audio('THEME_AUDIO')
 theme.loop=true;theme.volume=.4
@@ -58,7 +67,11 @@ document.addEventListener('click',e=>{
  cue.currentTime=0;cue.volume=.58;cue.play().catch(()=>{})
 },true)
 
-by('fx').onclick=()=>{window.lowEffects=!window.lowEffects;by('fx').querySelector('span').textContent=window.lowEffects?'Low FX':'High FX';window.dispatchEvent(new Event('resize'))};
+by('fx').onclick=()=>{
+ quality(options[(options.indexOf(window.duelQuality)+1)%options.length])
+ try{if(window.mobileDuel)localStorage.setItem('blade-mobile-quality',window.duelQuality)}catch{}
+ window.dispatchEvent(new Event('resize'))
+}
 window.showControls=()=>by('guide').showModal();
 by('mute').onclick=()=>{window.gameMuted=!window.gameMuted;music();by('mute').querySelector('span').textContent=window.gameMuted?'Sound off':'Sound on'};
 for(const group of document.querySelectorAll('[data-select]')){
