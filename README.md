@@ -6,7 +6,7 @@
 
 **Blade ⚔️ &amp; Bullet 🔫 — Slice bullets or fan your revolvers in a 1v1 duel to the death!**
 
-[Play in your browser](https://blade-bullet-sakib.aka-rui-2847.chatgpt.site) · [Install on mobile](#install-on-mobile) · [Run locally](#run-locally) · [Developer guide](GUIDE.md)
+[Play in your browser](https://blade-and-bullet.onrender.com) · [Install on mobile](#install-on-mobile) · [Run locally](#run-locally) · [Developer guide](GUIDE.md)
 
 ![Blade and Bullet title screen with Samurai, Cowboy, and shrine](docs/menu.jpg)
 
@@ -34,7 +34,7 @@ For an online duel, open the **same game URL** on both devices. Choose **Online 
 
 ## Install on mobile
 
-1. Open the [live game](https://blade-bullet-sakib.aka-rui-2847.chatgpt.site) over Wi-Fi or mobile data.
+1. Open the [live game](https://blade-and-bullet.onrender.com) over Wi-Fi or mobile data.
 2. On Android, use the Chrome menu to install the app or add it to your home screen. On iPhone, use Safari → Share → Add to Home Screen.
 3. Launch the home-screen icon while connected. Wait for **Offline ready** before disconnecting. If the phone clears browser storage, repeat this step.
 
@@ -78,7 +78,7 @@ Open [localhost:8080](http://localhost:8080). The build bundles the models, text
 | `server.cjs` | Node.js HTTP server and WebSocket room relay |
 | `sw.js`, `manifest.webmanifest` | Installation and offline caching |
 
-The linked demo uses a separate cloud relay. This repository targets Render with a single Node process. Rooms live in memory and disappear on restart. The host simulates combat, so use it for friendly matches. There is no ranked matchmaking or anti-cheat.
+The live game runs on Render with a single Node process. The free service may need a moment to wake up after inactivity. Rooms live in memory and disappear on restart. The host simulates combat, so use it for friendly matches. There is no ranked matchmaking or anti-cheat.
 
 ## Deploy on Render
 
