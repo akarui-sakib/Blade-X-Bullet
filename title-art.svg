@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 290 158" fill="#fff5df" stroke-linejoin="round">
+<defs>
+<linearGradient id="metal" x2=".1" y2="1"><stop stop-color="#645d50"/><stop offset=".45" stop-color="#fffbec"/><stop offset="1" stop-color="#8d8883"/></linearGradient>
+<linearGradient id="ember" x2="0" y2="1"><stop stop-color="#8a2116"/><stop offset=".38" stop-color="#ffb566"/><stop offset=".5" stop-color="#fff9c6"/><stop offset=".62" stop-color="#ffb768"/><stop offset="1" stop-color="#8a2116"/></linearGradient>
+<path id="b" fill-rule="evenodd" d="M1 1H31Q47 1 47 14Q47 24 39 28Q48 31 48 42Q48 58 32 58H15L19 46H28Q34 46 34 40Q34 34 26 34H18V45Q18 57 2 60L5 48V34H1V23H5V13H1ZM18 13V23H26Q33 23 33 18Q33 13 26 13Z"/>
+<path id="l" d="M1 1H15V46H28L33 36H41L39 58H0V46H4V13H1Z"/>
+<path id="e" d="M0 1H46L43 13H18V23H42V34H18Q19 46 32 46H44V58H29Q6 58 5 34H0V23H5V13H0Z"/>
+<path id="u" d="M0 1H15V32Q15 46 28 46H33V1H48V58H33V54Q29 59 21 59Q0 59 0 33Z"/>
+<path id="slash" d="M-55 -3L29 -5 55 0 30 5 -55 3Z" fill="url(#ember)" stroke="#732312" stroke-width="1.8"/>
+</defs>
+<g stroke="#0e0a06" stroke-width="5" paint-order="stroke fill">
+<g transform="translate(18 9)">
+<use href="#b"/><use href="#l" x="51"/>
+<path d="M95 0H116L119 -5 132 -2 131 1H150L145 14H137L148 56 133 59 121 17 107 59 93 55 106 14H94Z M115 48L122 39 129 48 122 57Z"/>
+<path fill-rule="evenodd" d="M151 1H176Q198 1 198 27Q198 58 172 58H151V46H155V13H151ZM169 13V46H174Q184 45 184 28Q184 13 174 13Z"/>
+<use href="#e" x="202"/></g>
+<g transform="translate(3 91)">
+<use href="#b"/><use href="#u" x="51"/><use href="#l" x="103"/><use href="#l" x="148"/><use href="#e" x="192"/>
+<path d="M241 1H282L280 13H269V46L273 60Q254 58 254 45V13H237Z"/>
+</g></g>
+<g transform="translate(43 52) rotate(-9)" stroke="#141619" stroke-width="2">
+<path fill="url(#metal)" d="M29 -4Q117 -3 160 -17Q149 -1 104 2L29 4Z"/>
+<path fill="none" stroke="#fffce5" stroke-width="1" d="M34 2Q119 0 151 -12"/>
+<path fill="#252323" d="M0 -4H33V4H0Z"/>
+<path stroke="#c3ad91" d="M4 -3L2 3M9 -3L7 3M14 -3L12 3M19 -3L17 3M24 -3L22 3M29 -3L27 3"/>
+<rect x="31" y="-11" width="6" height="22" rx="3" fill="url(#metal)"/></g>
+<g transform="translate(145 83)"><use href="#slash" transform="rotate(-46)"/><use href="#slash" transform="rotate(46) scale(.84)"/></g>
+<g transform="translate(94 101)" stroke="#151411" stroke-width="2" fill="url(#metal)"><path d="M0 35V10L4 0 8 10V35Z"/><path d="M0 30H8M0 12H8"/></g>
+<g transform="translate(195 112)" stroke="#141418" stroke-width="1.5" fill="url(#metal)">
+<path d="M1 0H42V6H20V11H13L9 23H1L5 10 1 7Z"/><rect x="6" y="-2" width="13" height="11" rx="3"/><path d="M8 2H17M8 5H17M14 11Q25 21 25 7M39 0V-3" fill="none"/></g>
+</svg>

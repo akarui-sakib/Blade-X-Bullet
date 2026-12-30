@@ -1,0 +1,72 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Blade &amp; Bullet</title>
+<style>ART_STYLE</style><meta name="theme-color" content="#151815"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon192.png"><script>
+window.addEventListener('DOMContentLoaded',async()=>{
+ if(!('serviceWorker' in navigator)||location.protocol==='file:')return
+ try{
+ await navigator.serviceWorker.register('/sw.js')
+ await navigator.serviceWorker.ready
+ const el=document.createElement('div');el.textContent='Offline ready';el.id='offlineReady';el.style.cssText='position:fixed;right:10px;bottom:6px;color:#ffefc7;background:#13140fd9;padding:5px 9px;font-size:11px;pointer-events:none;z-index:20'
+ document.querySelector('#menu').append(el)
+ }catch{console.warn('Offline installation unavailable')}
+})
+</script></head><body>
+<main id="menu"><div id="backdrop" aria-hidden="true"><div id="garden"></div>ACTORS</div><section class="panel">
+<div class="kicker">A duel to the death</div>
+<h1 aria-label="Blade and Bullet">TITLE_MARK</h1>
+<div class="label">Duel mode</div>
+<select hidden id="mode"><option value="ai">Vs AI</option><option value="local">Local</option><option value="online">Online</option></select>
+<div class="choices" data-select="mode"><button>Player vs AI</button><button>Local 1v1</button><button>Online 1v1</button></div>
+<div class="label" id="fighterLabel">Your fighter</div>
+<select hidden id="role"><option value="0">Samurai</option><option value="1">Cowboy</option></select>
+<div class="choices" id="fighters" data-select="role"><button><svg viewBox="0 0 24 24"><path d="M2 22l6-6m-2-2 5 5m-2.5-3.5C15 10 19 5 22 2c-1 6-7 12-12 15M4 19l1 1"/></svg>Samurai</button><button><svg viewBox="0 0 24 24"><path d="M2 6h20v4h-9v3H9l-2 6H2l3-9H2zM9 13c4 4 7 0 6-3M20 6V4M5 6 3 4M6 9h4"/></svg>Cowboy</button></div>
+<div id="roomField" hidden><label for="code" class="label">Shared room code</label><input id="code" maxlength="10" autocomplete="off" placeholder="4–10 letters or numbers"></div>
+<button id="play"><span>Start duel</span><svg viewBox="0 0 36 18"><path d="M1 9h33m-9-7 9 7-9 7"/></svg></button>
+<div id="status" role="status"></div>
+<div class="tools"><button onclick="showControls()"><svg viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="2"/><path d="M5 9h.5m4 0h.5m4 0h.5m4 0h.5M5 12h.5m4 0h.5m4 0h.5m4 0h.5M8 15h8"/></svg>Controls</button><button id="mute"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8m3-11q7 7 0 14"/></svg><span>Sound on</span></button><button id="fx" title="Toggle post-processing"><svg viewBox="0 0 24 24"><path d="M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg><span>High FX</span></button></div>
+</section>
+</main>
+<dialog id="guide"><button onclick="this.parentNode.close()" aria-label="Close">×</button><h2>Controls</h2>
+<p>First to two round wins takes the match. Each new round restores health and ammunition and resets the ultimate meters.</p><div class="mobileGuide"><p>Drag the left stick in any direction. Push to the edge to sprint.</p><p>Tap the sword or revolver to attack. After three hits the ring turns gold. Double-tap to use your ultimate.</p><p>Tap ↑ to jump, hold ↓ to crouch and tap » to dash. Tap pause to open the menu.</p><p>For local play, turn the phone sideways. Each player uses one half of the screen. In portrait, P2 uses the upper controls.</p></div><table><thead><tr><th>Action</th><th>Both players</th></tr></thead>
+<tbody><tr><td>Move and steer</td><td>Hold W + mouse</td></tr><tr><td>Reverse</td><td>S</td></tr><tr><td>Crouch</td><td>Hold A</td></tr><tr><td>Jump</td><td>D</td></tr><tr><td>Attack</td><td>Space</td></tr><tr><td>Ultimate · 3 hits</td><td>Double Space or right click</td></tr><tr><td>Dash / sprint</td><td>Shift / R</td></tr></tbody></table>
+<p class="desktopGuide">Move the cursor in the direction you want to travel from your fighter. Hold W to keep moving and release it to stop. The gold arrow shows your heading. Attacks still aim at your opponent.</p>
+<p>Jump then attack for an overhead cleave. Time a slash to split a bullet. The Cowboy reloads for three seconds after twelve shots.</p>
+<p class="desktopGuide">Local P2 uses arrows to move, J to attack, double J for ultimate, L to dash, K to crouch, Enter to jump and O to sprint. Online players each use their own mouse.</p>
+<p class="desktopGuide">T switches to classic controls. D approaches, A retreats, W and S strafe, Q crouches and E jumps. Press T again for mouse steering.</p>
+<p class="desktopGuide">Esc opens the menu. R starts a rematch after the duel.</p></dialog>
+<script>
+(()=>{
+const by=id=>document.getElementById(id);
+window.gameMuted=false;
+window.lowEffects=matchMedia('(pointer:coarse)').matches;
+if(window.lowEffects)by('fx').querySelector('span').textContent='Low FX'
+for(let i=0;i<18;i++){const dot=document.createElement('i');dot.style.left=(12+i*37%74)+'%';dot.style.animationDelay=(-i*.391)+'s';dot.style.animationDuration=(1.4+i%7*.22)+'s';by('play').append(dot)}
+const theme=new Audio('THEME_AUDIO')
+theme.loop=true;theme.volume=.4
+function music(){
+ if(window.gameMuted||by('menu').style.display==='none'||document.hidden){theme.pause();return}
+ if(theme.paused)theme.play().catch(()=>{})
+}
+new MutationObserver(music).observe(by('menu'),{attributes:true,attributeFilter:['style']})
+document.addEventListener('visibilitychange',music)
+for(const event of ['keydown','pointerdown','click'])document.addEventListener(event,music)
+music()
+const cue=new Audio('MENU_AUDIO')
+cue.preload='auto'
+document.addEventListener('click',e=>{
+ const button=e.target.closest('button')
+ if(!button||button.closest('#touchPad')||window.gameMuted&&button.id!=='mute')return
+ cue.currentTime=0;cue.volume=.58;cue.play().catch(()=>{})
+},true)
+
+by('fx').onclick=()=>{window.lowEffects=!window.lowEffects;by('fx').querySelector('span').textContent=window.lowEffects?'Low FX':'High FX';window.dispatchEvent(new Event('resize'))};
+window.showControls=()=>by('guide').showModal();
+by('mute').onclick=()=>{window.gameMuted=!window.gameMuted;music();by('mute').querySelector('span').textContent=window.gameMuted?'Sound off':'Sound on'};
+for(const group of document.querySelectorAll('[data-select]')){
+ const sel=by(group.dataset.select),buttons=Array.from(group.children);
+ function refresh(){buttons.forEach((el,i)=>el.setAttribute('aria-pressed',String(i===sel.selectedIndex)));
+ if(sel.id==='mode'){by('roomField').hidden=sel.value!=='online';by('fighterLabel').textContent=sel.value==='local'?'Player 1 fighter':sel.value==='online'?'Host fighter':'Your fighter';by('status').textContent=''}}
+ buttons.forEach((el,i)=>el.onclick=()=>{sel.selectedIndex=i;sel.dispatchEvent(new Event('change'))});sel.addEventListener('change',refresh);refresh()
+}
+})();
+</script>
+<script>GAME_SRC</script></body></html>
