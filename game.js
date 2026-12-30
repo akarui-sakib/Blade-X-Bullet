@@ -31,6 +31,7 @@ document.body.insertAdjacentHTML(
 #arena canvas{position:absolute;inset:0;width:100%;height:100%;z-index:0}
 #hud{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(#080b0fbd,transparent 21%,transparent 84%,#0a0d11a6);text-shadow:0 1px 5px #000}
 #hud .side{position:absolute;top:4vh;left:4%;width:38%}
+#fps{display:block;width:max-content;min-width:5.1em;text-align:center;margin-top:4px;padding:2px 5px;color:#fff0bc;background:#080c10b8;border-radius:4px;font:600 clamp(11px,1vw,14px)/1.2 Shrine,sans-serif;letter-spacing:.04em;font-variant-numeric:tabular-nums}
 #hud .right{left:auto;right:4%;text-align:right}
 #hud strong{font:600 clamp(16px,2.1vw,32px) Shrine,serif}
 #hud small,#help,#time,#message,#notice{font:bold clamp(9px,1vw,14px) Shrine;letter-spacing:.13em;text-transform:uppercase}
@@ -58,7 +59,7 @@ document.body.insertAdjacentHTML(
 #overlay[hidden],#arena[hidden]{display:none}
 </style>
 <div id="arena" hidden><div id="hud">
-${names.map((n, i) => `<div class="side ${i ? 'right' : ''}"><span class="wins" id="wins${i}"></span><strong id="name${i}"></strong><div class="bar"><i id="life${i}"></i></div><div class="ult" id="ult${i}"></div></div>`).join('')}
+${names.map((n, i) => `<div class="side ${i ? 'right' : ''}"><span class="wins" id="wins${i}"></span><strong id="name${i}"></strong><div class="bar"><i id="life${i}"></i></div><div class="ult" id="ult${i}"></div>${i === 0 ? '<span id="fps">— FPS</span>' : ''}</div>`).join('')}
 <div id="set"></div><div id="time"></div><div id="notice"></div><div id="message"></div><div id="help"></div>
 </div><div id="overlay" hidden><h2 id="result"></h2><div id="tally"></div><button id="resume">Resume</button><button id="keys">Controls</button><button id="exit">Main menu</button></div></div>`,
 )
@@ -560,6 +561,28 @@ function input(two = false) {
 function send(o) {
   if (ws?.readyState === 1) ws.send(JSON.stringify(o))
 }
+// Count completed draws against real frame timestamps, independent of simulation steps.
+let fpsStart = null,
+  frameCount = 0
+function resetFPS() {
+  fpsStart = null
+  frameCount = 0
+  label('fps', '— FPS')
+}
+function sampleFPS(now) {
+  if (document.hidden) return
+  if (fpsStart === null) {
+    fpsStart = now
+    return
+  }
+  frameCount++
+  const elapsed = now - fpsStart
+  if (elapsed < 500) return
+  const fps = (frameCount * 1000) / elapsed
+  label('fps', (fps < 10 ? fps.toFixed(1) : Math.round(fps)) + ' FPS')
+  fpsStart = now
+  frameCount = 0
+}
 let slowFrames = 0
 function frame(now) {
   requestAnimationFrame(frame)
@@ -613,6 +636,7 @@ function frame(now) {
   }
   roundEnd()
   draw(dt)
+  sampleFPS(now)
 }
 function sendInput() {
   let next = JSON.stringify(input())
@@ -642,6 +666,7 @@ function start(s) {
   sent = ''
   remote = {}
   remoteTaps = {}
+  resetFPS()
   paused = false
   notice = 0
   overlay.hidden = true
@@ -667,6 +692,7 @@ function start(s) {
 function showOverlay(title) {
   touch.reset()
   cancelStrikes()
+  if (!ws) resetFPS()
   paused = !ws
   keys = {}
   tapped = {}
@@ -873,6 +899,7 @@ function releaseControls() {
 addEventListener('blur', releaseControls)
 addEventListener('pagehide', releaseControls)
 document.addEventListener('visibilitychange', () => {
+  resetFPS()
   if (document.hidden) releaseControls()
 })
 requestAnimationFrame(frame)
